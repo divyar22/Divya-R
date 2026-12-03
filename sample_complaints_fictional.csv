@@ -1,0 +1,6 @@
+Complaint_ID,Date,Category,Location,Description,Suggested_Priority,Suggested_Department,Status
+FAI-1001,2026-12-01,Water leakage,"Block A, washroom",Water is leaking near the washbasin,High,Plumbing / Maintenance,Pending
+FAI-1002,2026-12-01,Electrical,"Main corridor, first floor",Corridor light is not working,Medium,Electrical,In Progress
+FAI-1003,2026-12-02,Sanitation,"Block B, washroom",Washroom requires cleaning,Medium,Housekeeping,Pending
+FAI-1004,2026-12-02,Waste,Canteen area,Waste bin is overflowing,Low,Housekeeping,Resolved
+FAI-1005,2026-12-03,Damaged facility,"Library, reading room",One chair is damaged,Low,General Maintenance,Pending

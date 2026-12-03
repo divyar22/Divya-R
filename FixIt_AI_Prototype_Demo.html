@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FixIt AI — Report. Prioritize. Resolve.</title>
+<style>
+:root{--navy:#132b52;--blue:#2370be;--cyan:#40bed2;--bg:#f3f6fa;--ink:#27313f;--muted:#68778a;--line:#dce5ef;--green:#208f69}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:linear-gradient(115deg,var(--navy),var(--blue));color:white;padding:25px max(20px,calc((100% - 1120px)/2))}
+header h1{margin:0;font-size:30px}header p{margin:4px 0 0;color:#d9efff}
+main{max-width:1120px;margin:24px auto;padding:0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.tab{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+.tab{background:#e2ebf5;color:var(--navy)}.tab.active{background:var(--navy);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 4px 16px #142b5010}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:700;margin:10px 0 5px}input,select,textarea{width:100%;padding:11px;border:1px solid #cbd7e5;border-radius:8px;font:inherit;background:white}
+textarea{min-height:95px;resize:vertical}.muted{color:var(--muted)}.hidden{display:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.metric{background:#edf4fb;border-radius:12px;padding:15px}.metric b{display:block;font-size:25px;color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f0f5fa;color:var(--navy)}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;background:#eaf1f8;font-size:12px;font-weight:700}
+.priority-High{background:#fff0df;color:#965500}.priority-Medium{background:#fff8d9;color:#806600}.priority-Low{background:#e7f5ed;color:#176345}
+.notice{padding:12px;border-radius:9px;background:#edf7fc;margin:12px 0}.success{background:#e8f6ef;color:#176345}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.small{font-size:12px}
+footer{text-align:center;color:var(--muted);padding:20px}
+@media(max-width:600px){table{display:block;overflow:auto}}
+</style></head>
+<body>
+<header><h1>FixIt AI</h1><p>Report. Prioritize. Resolve. · College facility complaint prototype</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="report">Report an issue</button>
+<button class="tab" data-tab="track">Track complaint</button>
+<button class="tab" data-tab="admin">Admin dashboard</button>
+</div>
+<section id="report" class="panel">
+<h2>Report a facility problem</h2><p class="muted">Enter the issue and its location. Do not include private or sensitive personal information.</p>
+<form id="reportForm">
+<div class="grid">
+<div><label for="category">Issue category</label><select id="category"><option>Auto-detect</option><option>Water leakage</option><option>Sanitation</option><option>Waste</option><option>Electrical</option><option>Damaged facility</option><option>Safety / accessibility</option><option>Other</option></select></div>
+<div><label for="location">Location *</label><input id="location" required placeholder="e.g. Block A, first-floor washroom"></div>
+</div>
+<label for="description">Describe the problem *</label><textarea id="description" required placeholder="Explain what happened and where..."></textarea>
+<label for="photo">Photo (optional)</label><input id="photo" type="file" accept="image/*">
+<p class="small muted">Prototype note: the selected photo is not uploaded or stored by this demo.</p>
+<button type="submit">Submit complaint</button>
+</form><div id="receipt"></div>
+</section>
+<section id="track" class="panel hidden">
+<h2>Track your complaint</h2><label for="trackId">Complaint reference ID</label><div class="row"><input id="trackId" placeholder="e.g. FAI-1001"><button id="trackBtn">Find complaint</button></div><div id="trackResult"></div>
+</section>
+<section id="admin" class="panel hidden">
+<h2>Administrator dashboard</h2><p class="muted">Demo dashboard for authorized college administrators. In a live deployment, authentication and role-based access are required.</p>
+<div class="cards" id="metrics"></div>
+<div class="row"><div><label for="filterStatus">Filter by status</label><select id="filterStatus"><option>All</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div><div><label for="filterDept">Filter by department</label><select id="filterDept"><option>All</option><option>Plumbing / Maintenance</option><option>Housekeeping</option><option>Electrical</option><option>Administration / Security</option><option>General Maintenance</option></select></div></div>
+<div style="overflow:auto;margin-top:15px"><table><thead><tr><th>ID / Issue</th><th>Location</th><th>AI-assisted suggestion</th><th>Department</th><th>Status</th></tr></thead><tbody id="complaintRows"></tbody></table></div>
+</section>
+<div class="panel small muted"><b>Prototype disclosure:</b> This is a local demonstration. Categorization and priority are produced by transparent keyword rules, not a trained machine-learning model. Similar reports are flagged using matching category and location. Data is stored in this browser only. It is not connected to college authorities, email, SMS or a live server.</div>
+</main><footer>FixIt AI · AICW Fellowship project prototype · SDG 11</footer>
+<script>
+const KEY='fixitai_demo_complaints_v1';
+let complaints=JSON.parse(localStorage.getItem(KEY)||'[]');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(complaints));renderAdmin()}
+function classify(text,chosen){
+ const t=text.toLowerCase();
+ let c=chosen!=='Auto-detect'?chosen:
+  /leak|tap|pipe|water|flood/.test(t)?'Water leakage':
+  /washroom|toilet|urine|clean|soap|hygiene|sanit/.test(t)?'Sanitation':
+  /garbage|waste|bin|litter/.test(t)?'Waste':
+  /light|electric|switch|wire|power|fan/.test(t)?'Electrical':
+  /broken|damage|chair|desk|door|window/.test(t)?'Damaged facility':
+  /unsafe|privacy|access|lock|security/.test(t)?'Safety / accessibility':'Other';
+ let dept={'Water leakage':'Plumbing / Maintenance','Sanitation':'Housekeeping','Waste':'Housekeeping','Electrical':'Electrical','Damaged facility':'General Maintenance','Safety / accessibility':'Administration / Security','Other':'General Maintenance'}[c];
+ let high=/major|severe|overflow|flood|exposed wire|unsafe|blocked/.test(t);
+ let p=high?'High':(/leak|water|washroom|toilet|light|electrical/.test(t)?'Medium':'Low');
+ return {category:c,department:dept,priority:p};
+}
+function id(){return 'FAI-'+(1001+Math.floor(Math.random()*8998))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('reportForm').addEventListener('submit',e=>{
+ e.preventDefault();const desc=$('description').value.trim(),loc=$('location').value.trim();
+ const ai=classify(desc,$('category').value);const matches=complaints.filter(x=>x.category===ai.category&&x.location.toLowerCase()===loc.toLowerCase()).length;
+ const item={id:id(),date:new Date().toLocaleString(),description:desc,location:loc,...ai,similar:matches>0,status:'Pending'};
+ complaints.unshift(item);save();
+ $('receipt').innerHTML=`<div class="notice success"><b>Complaint received.</b><br>Reference ID: <b>${item.id}</b><br>Suggested category: ${esc(item.category)} · Suggested priority: ${item.priority}<br>Suggested department: ${esc(item.department)}${matches?'<br>Possible similar report found — administrator review needed.':''}</div>`;
+ $('reportForm').reset();
+});
+$('trackBtn').onclick=()=>{
+ const x=complaints.find(c=>c.id.toLowerCase()===$('trackId').value.trim().toLowerCase());
+ $('trackResult').innerHTML=x?`<div class="notice"><b>${esc(x.id)}</b><br>${esc(x.description)}<br>Location: ${esc(x.location)}<br>Status: <span class="pill">${esc(x.status)}</span><br>Last shown department: ${esc(x.department)}</div>`:'<p class="muted">No matching complaint found in this browser demo.</p>';
+};
+function renderAdmin(){
+ const open=complaints.filter(x=>x.status!=='Resolved').length;
+ $('metrics').innerHTML=[['Total reports',complaints.length],['Open reports',open],['Resolved',complaints.length-open],['Possible repeats',complaints.filter(x=>x.similar).length]].map(([a,b])=>`<div class="metric"><span>${a}</span><b>${b}</b></div>`).join('');
+ let rows=complaints.filter(x=>($('filterStatus').value==='All'||x.status===$('filterStatus').value)&&($('filterDept').value==='All'||x.department===$('filterDept').value));
+ $('complaintRows').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.id)}</b><br>${esc(x.category)}<br><span class="small muted">${esc(x.description)}</span></td><td>${esc(x.location)}</td><td><span class="pill priority-${x.priority}">${x.priority}</span>${x.similar?'<br><span class="small">Possible repeat</span>':''}</td><td><select data-dept="${x.id}">${['Plumbing / Maintenance','Housekeeping','Electrical','Administration / Security','General Maintenance'].map(d=>`<option ${d===x.department?'selected':''}>${d}</option>`).join('')}</select></td><td><select data-status="${x.id}">${['Pending','In Progress','Resolved'].map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="5">No complaints yet. Submit a sample report first.</td></tr>';
+ document.querySelectorAll('[data-status]').forEach(el=>el.onchange=()=>{let x=complaints.find(c=>c.id===el.dataset.status);x.status=el.value;save()});
+ document.querySelectorAll('[data-dept]').forEach(el=>el.onchange=()=>{let x=complaints.find(c=>c.id===el.dataset.dept);x.department=el.value;save()});
+}
+$('filterStatus').onchange=renderAdmin;$('filterDept').onchange=renderAdmin;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+ ['report','track','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));
+});
+renderAdmin();
+</script></body></html>
