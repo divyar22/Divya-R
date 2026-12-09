@@ -49,7 +49,4 @@ FixIt-AI/
 - Institution: Chanakya University, School of Management Studies, Bengaluru
 - Mentor: Jitendra Rathod
 - Student email: divyar.bcom25@chanakyauniversity.edu.in
-- Submission deadline: To be confirmed
 
-## Finalization status
-The current presentation structure is retained. Before submission, compare against any formal mentor rubric if one is later provided, test the prototype, insert genuine screenshots, complete the testing log, and add the actual GitHub and demo-video URLs.
