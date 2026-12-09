@@ -11,6 +11,7 @@ FixIt AI is an AI-assisted facility complaint reporting and tracking project. Th
 - `FixIt_AI_Final_Project_Report.docx` — report draft
 - `FixIt_AI_Prototype_Demo.html` — local interactive demonstration
 - `sample_complaints_fictional.csv` — fictional sample data
+- FixIt_AI_Prototype_Demo video
 
 
 ## Submission details
